@@ -43,15 +43,42 @@ function rankDraftTiers(players) {
   ]));
 }
 
-let stateCollection;
+let stateCollection; // { _id: 'main', state, rev, updatedAt }
 let logoCollection; // team images: { _id: teamNo, data: Binary, contentType, updatedAt }
-async function readSavedState() {
+let nameLogCollection; // append-only: { at, teamNo, from, to, by, role }
+async function connectDb() {
   const client = new MongoClient(MONGODB_URI);
   await client.connect();
-  stateCollection = client.db(MONGODB_DB).collection('state');
-  logoCollection = client.db(MONGODB_DB).collection('teamLogos');
+  const db = client.db(MONGODB_DB);
+  stateCollection = db.collection('state');
+  logoCollection = db.collection('teamLogos');
+  nameLogCollection = db.collection('teamNameLog');
+  await nameLogCollection.createIndex({ at: -1 });
+}
+
+// Several server processes may share the database (a local `npm start`, or two Render instances
+// during a deploy). Every write is a compare-and-swap on `rev`, and each process re-reads the
+// document before changing it, so no process overwrites another's changes with stale memory.
+let stateRev = null;
+async function pullState() {
+  const head = await stateCollection.findOne({ _id: 'main' }, { projection: { rev: 1 } });
+  if (!head || (head.rev ?? 0) === stateRev) return false;
   const doc = await stateCollection.findOne({ _id: 'main' });
-  return doc?.state;
+  if (!doc) return false;
+  const rev = doc.rev ?? 0;
+  state = loadState(doc.state);
+  state.matchDetails ??= {};
+  stateRev = rev;
+  return true;
+}
+async function save() {
+  const result = await stateCollection.updateOne(
+    stateRev === 0 ? { _id: 'main', $or: [{ rev: 0 }, { rev: { $exists: false } }] } : { _id: 'main', rev: stateRev },
+    { $set: { state, rev: stateRev + 1, updatedAt: new Date() } },
+  );
+  if (!result.matchedCount) return false; // someone else wrote first
+  stateRev += 1;
+  return true;
 }
 
 function loadState(saved) {
@@ -128,9 +155,7 @@ function youtubeVideoId(value) {
   if (!id || !/^[\w-]{11}$/.test(id)) throw new Error('YouTube бичлэг эсвэл live холбоос оруулна уу');
   return id;
 }
-async function save() {
-  await stateCollection.replaceOne({ _id: 'main' }, { state, updatedAt: new Date() }, { upsert: true });
-}
+
 
 // ---------- auth (stateless signed tokens) ----------
 const sign = (u) => crypto.createHmac('sha256', SECRET).update(u.username + ':' + u.password).digest('hex').slice(0, 32);
@@ -205,7 +230,10 @@ const actions = {
     if (name && state.teams.some((t) => t !== team && t.name?.toLowerCase() === name.toLowerCase())) {
       throw new Error('Ийм нэртэй баг байна');
     }
+    const from = team.name ?? null;
     if (name) team.name = name; else delete team.name;
+    if (from === (name || null)) return null;
+    return { log: { at: new Date(), teamNo: team.no, from, to: name || null, by: a.username, role: a.role } };
   },
   async setTeamLogo(a, data) {
     const team = editableTeam(a, data.no);
@@ -411,6 +439,13 @@ function scheduleOnlineUpdate() {
     io.sockets.sockets.forEach((socket) => { if (socket.data.acct?.role === 'admin') sendState(socket, payload); });
   }, 1000);
 }
+const latestNameLog = () => nameLogCollection.find({}, { projection: { _id: 0 } }).sort({ at: -1 }).limit(200).toArray();
+async function sendNameLogToAdmins() {
+  const admins = [...io.sockets.sockets.values()].filter((socket) => socket.data.acct?.role === 'admin');
+  if (!admins.length) return;
+  const entries = await latestNameLog().catch(() => null);
+  if (entries) admins.forEach((socket) => socket.emit('teamNameLog', entries));
+}
 // Clients may send anything: never trust the payload shape or that the ack is a function.
 const ackOf = (cb) => (typeof cb === 'function' ? cb : () => {});
 const fields = (payload) => (payload && typeof payload === 'object' ? payload : {});
@@ -438,6 +473,14 @@ io.on('connection', (socket) => {
   });
   socket.on('logout', () => { socket.data.acct = null; socket.emit('me', null); sendState(socket); });
 
+  socket.on('teamNameLog', async (_, cb) => {
+    const reply = ackOf(cb);
+    if (socket.data.acct?.role !== 'admin') return reply({ error: 'Зөвхөн админ' });
+    if (actionRate.blocked(socket.id)) return reply({ error: TOO_MANY });
+    actionRate.hit(socket.id);
+    try { reply({ entries: await latestNameLog() }); } catch { reply({ error: 'Лог уншиж чадсангүй' }); }
+  });
+
   // Actions run one at a time so an async save never interleaves with another change.
   // Cheap checks happen before queueing so junk requests cannot delay real ones.
   socket.on('action', (payload, cb) => {
@@ -452,17 +495,27 @@ io.on('connection', (socket) => {
     if (a.role !== 'admin' && !CAPTAIN_ALLOWED.has(type)) return reply({ error: 'Зөвхөн админ' });
     actionQueue = actionQueue.then(async () => {
       try {
-        const previousState = state;
-        state = structuredClone(previousState);
-        try {
-          await fn(a, fields(data));
-          await save();
-        } catch (error) {
-          state = previousState;
-          if (error.name?.startsWith('Mongo')) console.error('save failed', error);
-          throw error;
+        let result;
+        for (let attempt = 0; ; attempt++) {
+          await pullState(); // start from what is in the database, not from memory
+          const previousState = state;
+          state = structuredClone(previousState);
+          try {
+            result = await fn(a, fields(data));
+            if (await save()) break;
+          } catch (error) {
+            state = previousState;
+            if (error.name?.startsWith('Mongo')) console.error('save failed', error);
+            throw error;
+          }
+          state = previousState; // lost the race: re-read and apply again
+          if (attempt === 4) throw new Error('Өөр өөрчлөлттэй давхцлаа, дахин оролдоно уу');
         }
         broadcast();
+        if (result?.log) {
+          await nameLogCollection.insertOne(result.log).catch((error) => console.error('name log failed', error));
+          sendNameLogToAdmins();
+        }
         reply({ ok: true });
       } catch (e) { reply({ error: e.name?.startsWith('Mongo') ? 'Хадгалж чадсангүй, дахин оролдоно уу' : e.message }); }
     });
@@ -473,9 +526,22 @@ io.on('connection', (socket) => {
 let actionQueue = Promise.resolve();
 
 (async () => {
-  state = loadState(await readSavedState());
-  state.matchDetails ??= {};
-  await save();
+  await connectDb();
+  if (!(await pullState())) {
+    // Empty database: seed it with the committed final draft (another process may win the race).
+    state = structuredClone(FINAL_DRAFT);
+    state.matchDetails = {};
+    await stateCollection.insertOne({ _id: 'main', state, rev: 0, updatedAt: new Date() })
+      .catch((error) => { if (error.code !== 11000) throw error; });
+    await pullState();
+  }
+  // Pick up changes written by other processes and push them to this process's viewers.
+  // Runs through the action queue so it never swaps state under an action in progress.
+  setInterval(() => {
+    actionQueue = actionQueue.then(() => pullState())
+      .then((changed) => changed && broadcast())
+      .catch((error) => console.error('sync failed', error.message));
+  }, 30_000).unref();
   server.listen(PORT, () => console.log(`Snake draft running on http://localhost:${PORT} (storage: MongoDB ${MONGODB_DB})`));
 })().catch((error) => {
   console.error('Startup failed', error);

@@ -228,6 +228,12 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
 @media(prefers-reduced-motion:reduce){.live-room{animation:none}}
 .league-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .league-tabs a{color:inherit;text-decoration:none;justify-content:center;border-radius:10px;transition:color .2s,background-color .2s,border-color .2s,box-shadow .3s}
+.name-log{width:100%;border-collapse:collapse;font-size:14px}
+.name-log th,.name-log td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.name-log th{color:var(--mute);font-size:12px;font-weight:600}
+.name-log .arrow{color:var(--mute);padding:0 6px}
+.name-log .empty{color:var(--mute);font-style:italic}
+@media(max-width:620px){.name-log thead{display:none}.name-log tr{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}.name-log td{border:0;padding:2px 0}}
 .league-tabs a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 /* selected tab: rotating teal border (reuses --ang / goldSpin) + soft glow */
 .league-tabs a[aria-current="page"]{color:var(--teal);border:1px solid transparent;
@@ -265,6 +271,7 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
   <a class="btn" href="#tab-schedule" data-league-tab="schedule">Хуваарь, оноолт</a>
   <a class="btn" href="#tab-rules" data-league-tab="rules">Дүрэм, формат</a>
   <a class="btn" href="#tab-prizes" data-league-tab="prizes">Шагнал</a>
+  <a class="btn hidden" href="#tab-log" data-league-tab="log">Нэрийн лог</a>
  </nav>
 
  <section class="card" id="howto">
@@ -358,6 +365,12 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
     </div>
    </div>
   </div>
+ </section>
+
+ <section class="card hidden" id="logCard">
+  <div class="ctitle"><svg width="24" height="24" class="t"><use href="#i-edit"/></svg><h2>Багийн нэрийн лог</h2></div>
+  <div class="muted" style="margin:4px 0 14px;font-size:13.5px">Зөвхөн админд харагдана · сүүлийн 200 өөрчлөлт</div>
+  <div style="overflow-x:auto"><table class="name-log"><thead><tr><th>Огноо</th><th>Баг</th><th>Өөрчлөлт</th><th>Хэн</th></tr></thead><tbody id="nameLog"></tbody></table></div>
  </section>
 
  <section class="card hidden" id="rulesCard">
@@ -561,15 +574,35 @@ const leaguePanels={
  teams:['draft'],
  schedule:['schedCard'],
  rules:['formatCard','rulesCard'],
- prizes:['leagueCard']
+ prizes:['leagueCard'],
+ log:['logCard'] // admin only
 };
+let nameLog=null;
+const fmtDateTime=d=>{const x=new Date(d);const p=n=>String(n).padStart(2,'0');return `${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`};
+function renderNameLog(){
+ const nameCell=v=>v?esc(v):'<span class="empty">(нэргүй)</span>';
+ $('#nameLog').innerHTML=nameLog===null?'<tr><td colspan="4" class="muted">Ачаалж байна…</td></tr>'
+  :!nameLog.length?'<tr><td colspan="4" class="muted">Одоогоор өөрчлөлт алга</td></tr>'
+  :nameLog.map(e=>`<tr><td>${fmtDateTime(e.at)}</td><td>Баг ${e.teamNo}</td><td>${nameCell(e.from)}<span class="arrow">→</span>${nameCell(e.to)}</td><td>${esc(e.by)}${e.role==='admin'?' <span class="muted">(админ)</span>':''}</td></tr>`).join('');
+}
+function loadNameLog(){
+ socket.timeout(5000).emit('teamNameLog',null,(err,r)=>{
+  if(!err&&r?.entries){nameLog=r.entries;renderNameLog();return}
+  $('#nameLog').innerHTML=`<tr><td colspan="4" class="muted">${esc(r?.error||'Лог ачаалж чадсангүй. Хуудсаа дахин ачаална уу.')}</td></tr>`;
+ });
+}
+socket.on('teamNameLog',entries=>{nameLog=entries;renderNameLog()});
 
 function renderLeagueTabs(live){
  const done=S?.phase==='done';
  const hash=location.hash;
  const requested=hash==='#schedCard'?'schedule':hash.match(/^#tab-(.+)$/)?.[1];
- const tab=Object.hasOwn(leaguePanels,requested)?requested:'teams';
+ const admin=isAdmin();
+ const tab=Object.hasOwn(leaguePanels,requested)&&(requested!=='log'||admin)?requested:'teams';
  $('#leagueTabs').classList.toggle('hidden',!done||live);
+ $('[data-league-tab="log"]').classList.toggle('hidden',!admin);
+ if(tab==='log'&&done&&!live&&renderLeagueTabs.shown!=='log'){nameLog=null;renderNameLog();loadNameLog()}
+ renderLeagueTabs.shown=done&&!live?tab:null;
  for(const [name,panels] of Object.entries(leaguePanels)){
   const selected=done&&tab===name;
   const link=$(`[data-league-tab="${name}"]`);
