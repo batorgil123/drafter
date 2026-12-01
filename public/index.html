@@ -124,14 +124,31 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
 .stat.silver .k{color:#b3bbc3}
 .stat.silver .v{background:linear-gradient(180deg,#e9edf1,#bfc7ce 60%,#959ea6);-webkit-background-clip:text;background-clip:text;color:transparent}
 @media(prefers-reduced-motion:reduce){.stat.gold{animation:none}}
-.sched{display:grid;gap:8px}
-.mrow{display:grid;grid-template-columns:44px 132px 1fr 120px 1fr 96px;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(20,24,29,.7)}
+.sched{display:grid;gap:22px}
+.round{display:grid;gap:8px}
+.round-h{display:flex;align-items:baseline;gap:10px;padding:0 2px 2px;border-bottom:1px solid var(--line)}
+.round-h h3{margin:0;font-size:18px;color:var(--teal)}
+.round-h span{color:var(--mute);font-size:13px}
+.round-h .live{margin-left:auto;color:#ff858a;font-size:11.5px;font-weight:800;letter-spacing:.1em}
+.mrow{display:grid;grid-template-columns:44px 1fr 120px 1fr 120px;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(20,24,29,.7)}
 .mrow .no{font-family:Oswald,Impact,sans-serif;font-size:20px;color:var(--mute)}
-.mrow .dt b{display:block;font-size:15px}.mrow .dt small{color:var(--mute);font-size:12.5px}
-.mrow .tm{min-width:0;overflow-wrap:anywhere}
-.mrow .tm b{display:block;font-size:15px}.mrow .tm small{color:var(--mute);font-size:12px}
-.mrow .tm.r{text-align:right}
-.mrow .vs{text-align:center;color:var(--mute);font-size:12px;font-weight:700}
+.mrow .tm{min-width:0;display:flex;align-items:center;gap:10px}
+.mrow .tm.r{flex-direction:row-reverse;text-align:right}
+.mrow .tm div{min-width:0}
+.mrow .tm b{display:block;font-family:Oswald,Impact,sans-serif;font-size:19px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;line-height:1.15;overflow-wrap:anywhere}
+.mrow .tm small{color:var(--mute);font-size:12px}
+.tno{flex-shrink:0;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;border:1px solid #2f5a5d;background:rgba(95,212,220,.08);color:var(--teal);font-family:Oswald,Impact,sans-serif;font-size:16px;font-weight:600}
+.mrow .vs{text-align:center;color:var(--mute);font-family:Oswald,Impact,sans-serif;font-size:15px;letter-spacing:.1em}
+.team h3 .tn-edit{display:flex;align-items:center;gap:4px;min-width:0}
+.team h3 .tn-edit .ib{width:26px;height:26px;color:var(--mute)}
+.tlogo{flex-shrink:0;width:58px;height:58px;border-radius:14px;object-fit:cover;border:1px solid #2f5a5d;background:#0e1115}
+.team h3 .tlogo{width:64px;height:64px;border-radius:16px;margin-right:8px}
+.team h3 .tn-edit{align-items:center}
+.roster h4 .tlogo{width:84px;height:84px;border-radius:18px;margin-bottom:8px}
+.live-versus .tlogo{display:block;width:clamp(96px,18vw,148px);height:clamp(96px,18vw,148px);border-radius:24px;margin:0 auto 12px}
+.tlogo.big,.tno.big{width:120px;height:120px;border-radius:24px;font-size:40px}
+.logo-edit{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo-edit label.btn{cursor:pointer}
 .mrow .st{justify-self:end;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:6px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .mrow.next{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}
 .mrow.next .st{border-color:var(--teal);color:var(--teal)}
@@ -157,7 +174,7 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
 .tier .th h3{font-size:17px;color:var(--gold)}
 .tier .th span{color:var(--mute);font-size:13px}
 @media(max-width:980px){.stats{grid-template-columns:repeat(2,1fr)}.stat.prize{grid-column:1/-1}.cols,.rules{grid-template-columns:1fr}
- .mrow{grid-template-columns:34px minmax(0,1fr) 26px minmax(0,1fr);row-gap:4px}.mrow .dt{grid-column:2/-1;grid-row:1}.mrow .no{grid-row:1/3}.mrow .st{grid-column:2/-1;justify-self:start}}
+ .mrow{grid-template-columns:34px minmax(0,1fr) 26px minmax(0,1fr);row-gap:4px}.mrow .no{grid-row:1/3}.mrow .st{grid-column:2/-1;justify-self:start}}
 @media(max-width:980px){.grid,.teams{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}}
 @media(max-width:620px){
  .wrap{padding:12px 10px 36px}
@@ -167,7 +184,58 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
  .stat{padding:10px}
  .stat .v{font-size:clamp(16px,5vw,26px)}
  .mrow{gap:6px;padding:8px;grid-template-columns:22px minmax(0,1fr) 22px minmax(0,1fr)}
+ .mrow .tno{display:none}
+ .mrow .tlogo{width:44px;height:44px;border-radius:11px}
+ .mrow .tm b{font-size:16px}
 }
+.match-tools{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.match-tools .muted{overflow-wrap:anywhere}
+.match-actions{display:flex;gap:8px;flex-wrap:wrap}
+.live-room{background:radial-gradient(ellipse at top,#203b3c,transparent 65%),#101418;border-color:#38595b;animation:live-enter .3s ease-out}
+.live-top,.live-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.live-badge{display:inline-flex;align-items:center;gap:7px;color:#ff858a;font-size:12px;font-weight:800;letter-spacing:.12em}
+.live-badge::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+.live-versus{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;text-align:center;margin:20px 0}
+.live-versus h3{font-size:clamp(22px,5vw,42px);margin:0 0 4px}
+.live-versus small,.live-footer{overflow-wrap:anywhere}
+.live-media{display:grid;place-items:center;aspect-ratio:16/9;background:#090c10;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.live-media iframe{width:100%;height:100%;border:0}
+.live-media p{padding:12px;text-align:center}
+.live-footer{margin-top:12px}
+.live-badge.ended{color:var(--mute)}
+.mrow.ended{opacity:.8}
+/* match card: click to expand both rosters */
+.mrow[data-id]{cursor:pointer;transition:border-color .2s,background-color .2s}
+.mrow[data-id]:hover{border-color:#34404a;background:rgba(24,29,35,.8)}
+.mrow[data-id]:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.mrow .chev{display:inline-block;width:7px;height:7px;margin-left:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .25s}
+.mrow.open .chev{transform:translateY(1px) rotate(225deg)}
+.roster{grid-column:1/-1;display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease;cursor:default}
+.mrow.open .roster{grid-template-rows:1fr}
+.roster>div{min-height:0;overflow:hidden}
+.roster-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:4px 0 2px}
+.roster h4{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;font-size:14px;color:var(--teal);text-align:center}
+.roster h4 span{color:var(--mute);font-size:12px;font-weight:500}
+.roster .slot{text-align:center}
+@media(max-width:620px){.roster-in{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.roster,.mrow .chev{transition:none}}
+.caster-dialog{width:min(440px,calc(100% - 32px));color:var(--text,#e6edf3);background:#151a20;border:1px solid var(--line);border-radius:14px;padding:20px}
+.caster-dialog::backdrop{background:#080b10b8}
+.caster-dialog form{display:grid;gap:12px}
+.caster-dialog label{display:grid;gap:6px}
+.caster-dialog input{width:100%}
+@keyframes live-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.live-room{animation:none}}
+.league-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.league-tabs a{color:inherit;text-decoration:none;justify-content:center;border-radius:10px;transition:color .2s,background-color .2s,border-color .2s,box-shadow .3s}
+.league-tabs a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+/* selected tab: rotating teal border (reuses --ang / goldSpin) + soft glow */
+.league-tabs a[aria-current="page"]{color:var(--teal);border:1px solid transparent;
+ background:linear-gradient(#1a2e30,#1a2e30) padding-box,
+  conic-gradient(from var(--ang),#1f4447,#5fd4dc,#2a5c60,#1f4447,#3f9aa1,#a6f0f5,#1f4447) border-box;
+ animation:goldSpin 3.5s linear infinite;box-shadow:0 0 14px rgba(95,212,220,.18)}
+@media(prefers-reduced-motion:reduce){.league-tabs a[aria-current="page"]{animation:none}}
+@media(max-width:620px){.league-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -192,6 +260,13 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
   </div>
  </header>
 
+ <nav class="league-tabs hidden" id="leagueTabs" aria-label="Тэмцээний мэдээлэл">
+  <a class="btn" href="#tab-teams" data-league-tab="teams">Багийн бүрэлдэхүүн</a>
+  <a class="btn" href="#tab-schedule" data-league-tab="schedule">Хуваарь, оноолт</a>
+  <a class="btn" href="#tab-rules" data-league-tab="rules">Дүрэм, формат</a>
+  <a class="btn" href="#tab-prizes" data-league-tab="prizes">Шагнал</a>
+ </nav>
+
  <section class="card" id="howto">
   <div class="ctitle"><svg width="24" height="24"><use href="#i-shield"/></svg><h2>Хэрхэн эхлэх вэ</h2></div>
   <div class="muted" style="margin-top:4px">Дараах 3 алхмыг гүйцэтгэнэ үү.</div>
@@ -203,7 +278,7 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
  </section>
 
  <section class="card hidden" id="leagueCard">
-  <div class="ctitle"><svg width="24" height="24" class="t"><use href="#i-shield"/></svg><h2>Лигийн тойм</h2></div>
+  <div class="ctitle"><svg width="24" height="24" class="t"><use href="#i-shield"/></svg><h2>Шагналын мэдээлэл</h2></div>
   <p class="lead">Энэхүү лиг нь хамт олны нөхөрсөг харилцааг бэхжүүлэх, чөлөөт цагаа хамтдаа зугаатай өнгөрүүлэх зорилготой. Лигт 6 баг оролцоно.</p>
   <div class="stats">
    <div class="stat prize"><div class="k">🏆 Шагналын сан</div><div class="v">1,500,000₮</div></div>
@@ -230,6 +305,32 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
   <div id="poolWrap"><h3 style="font-size:18px;margin-bottom:10px">Тоглогчдын tier · <span id="poolN">0</span> сонгогдоогүй</h3>
   <div id="pool"></div></div>
  </section>
+
+ <section class="card live-room hidden" id="liveRoom" aria-label="Шууд тоглолт">
+  <div class="live-top"><span class="live-badge">LIVE</span><button class="btn ghost" type="button" id="liveBack">Хуваарь руу буцах</button></div>
+  <div class="live-versus" id="liveTeams"></div>
+  <div class="live-media" id="liveMedia"></div>
+  <div class="live-footer"><span id="liveCaster"></span><a class="btn ghost hidden" id="liveYoutube" target="_blank" rel="noopener noreferrer">YouTube дээр үзэх ↗</a></div>
+ </section>
+
+ <dialog class="caster-dialog" id="casterDialog" aria-labelledby="casterTitle">
+  <form id="casterForm">
+   <h2 id="casterTitle">Кастерын мэдээлэл</h2>
+   <label>Кастерын нэр<input name="caster" maxlength="80"></label>
+   <label>YouTube холбоос<input name="youtubeUrl" type="url" maxlength="500" placeholder="https://www.youtube.com/live/…"></label>
+   <div class="match-actions"><button type="button" class="btn ghost" id="casterClear">Кастер устгах</button><button type="button" class="btn ghost" id="casterCancel">Болих</button><button class="btn red" type="submit">Хадгалах</button></div>
+  </form>
+ </dialog>
+
+ <dialog class="caster-dialog" id="teamNameDialog" aria-labelledby="teamNameTitle">
+  <form id="teamNameForm">
+   <h2 id="teamNameTitle">Багийн нэр</h2>
+   <div class="logo-edit"><span id="teamLogoPreview"></span><div class="match-actions"><label class="btn ghost" for="teamLogoInput">Зураг оруулах</label><button type="button" class="btn ghost" id="teamLogoRemove">Зураг устгах</button></div></div>
+   <input type="file" id="teamLogoInput" accept="image/png,image/jpeg,image/webp" hidden>
+   <label>Нэр<input name="name" maxlength="24" placeholder="Хоосон бол “Баг N” гэж харагдана"></label>
+   <div class="match-actions"><button type="button" class="btn ghost" id="teamNameCancel">Болих</button><button class="btn red" type="submit">Хадгалах</button></div>
+  </form>
+ </dialog>
 
  <section class="card hidden" id="schedCard">
   <div class="ctitle"><svg width="24" height="24" class="t"><use href="#i-swords"/></svg><h2>Хэсгийн шатны хуваарь</h2></div>
@@ -364,9 +465,9 @@ function render(prev){
  $('#pc').textContent=nP;
  $('#players').innerHTML=tiersHtml(tierOf(),plCard);
  const done=S.phase==='done';
- ['#leagueCard','#schedCard','#formatCard','#rulesCard'].forEach(id=>$(id).classList.toggle('hidden',!done));
  if(!setup)renderDraft(prev);
  if(done)renderSchedule();
+ renderLive();
 }
 
 const byMmr=list=>[...list].sort((a,b)=>b.mmr-a.mmr||Number(a.id.slice(1))-Number(b.id.slice(1)));
@@ -398,23 +499,233 @@ function plCard(p){
   return `<div class="pl ${cap?'cap':''}"><div><div class="n">${cap?crown(18):''}${esc(p.name)} ${co(p)}${tno?` <span class="tn">Баг ${tno}</span>`:''}</div><div class="m">${meta(p)}</div></div><div class="acts">${acts}</div></div>`;
 }
 
-const teamName=t=>`Баг ${t.no}`;
+const teamName=t=>t.name||`Баг ${t.no}`;
+const teamSub=t=>t.name?`Баг ${t.no}`:'';
+// Team image, or (with fallback) the number badge.
+const teamLogo=(t,{fallback=false,cls=''}={})=>t.logo
+ ?`<img class="tlogo ${cls}" src="/team-logo/${t.no}?v=${t.logo}" alt="" loading="lazy">`
+ :fallback?`<span class="tno ${cls}">${t.no}</span>`:'';
 const SEASON_START=new Date(2026,11,8);
 const roundWeek=r=>{const a=new Date(SEASON_START);a.setDate(a.getDate()+7*(r-1));const b=new Date(a);b.setDate(b.getDate()+6);
  const f=d=>`${d.getMonth()+1}/${String(d.getDate()).padStart(2,'0')}`;return `${f(a)} – ${f(b)}`};
-function renderSchedule(){
- const rotation=[...S.teams];
- const side=(team,right=false)=>`<div class="tm ${right?'r':''}"><b>${teamName(team)}</b><small>👑 ${esc(P(team.captainId).name)}</small></div>`;
- const rows=[];
- for(let round=1;round<rotation.length;round++){
-  for(let i=0;i<rotation.length/2;i++){
-   const a=rotation[i],b=rotation[rotation.length-1-i];
-   rows.push(`<div class="mrow"><span class="no">${rows.length+1}</span><div class="dt"><b>Тойрог ${round}</b><small>${roundWeek(round)}</small></div>${side(a,true)}<span class="vs">VS</span>${side(b)}<span class="st">BO2</span></div>`);
-  }
-  rotation.splice(1,0,rotation.pop());
- }
- $('#sched').innerHTML=rows.join('');
+const matchById=id=>S?.matches?.find(match=>match.id===id);
+const watchUrl=id=>`https://www.youtube.com/watch?v=${id}`;
+const teamByNo=no=>S.teams.find(team=>team.no===no);
+
+const openMatches=new Set();
+const rosterHtml=team=>{
+ const ps=team.players.map(P).filter(Boolean);
+ const total=ps.reduce((sum,p)=>sum+p.mmr,0);
+ return `<div><h4>${teamLogo(team)}${esc(teamName(team))}<span>Дундаж ${ps.length?Math.round(total/ps.length):0} MMR</span></h4>${
+  ps.map(p=>`<div class="slot"><b>${esc(p.name)} ${co(p)}</b><small>${p.mmr} · ${ROLES[p.pos]} / P${p.sec}</small></div>`).join('')}</div>`;
+};
+function toggleMatch(row){
+ const open=row.classList.toggle('open');
+ row.setAttribute('aria-expanded',open);
+ if(open)openMatches.add(row.dataset.id);else openMatches.delete(row.dataset.id);
 }
+function renderSchedule(){
+ const rounds=new Map();
+ const side=(team,right=false)=>`<div class="tm ${right?'r':''}">${teamLogo(team,{fallback:true})}<div><b>${esc(teamName(team))}</b>${teamSub(team)?`<small>${teamSub(team)}</small>`:''}</div></div>`;
+ (S.matches||[]).forEach((match,index)=>{
+  const {id,round,home,away,caster,startedAt,endedAt}=match;
+  const live=startedAt&&!endedAt;
+  const canStart=isAdmin();
+  const btn=(action,label,cls='ghost')=>`<button class="btn ${cls}" type="button" data-match-action="${action}" data-id="${id}">${label}</button>`;
+  const watch=startedAt?`<a class="btn ${live?'red':'ghost'}" href="#live-${id}">${live?'Live үзэх':'Бичлэг үзэх'}</a>`:'';
+  const start=!startedAt&&canStart?btn('startMatch','Эхлүүлэх','red'):'';
+  const admin=isAdmin()?[
+   `<button class="btn ghost" type="button" data-edit-caster="${id}">Кастер тохируулах</button>`,
+   live?btn('endMatch','Дуусгах'):'',
+   endedAt?btn('reopenMatch','Дахин нээх'):'',
+   startedAt?btn('cancelMatchStart','Эхлүүлснийг буцаах'):'',
+  ].join(''):'';
+  const open=openMatches.has(id);
+  const row=`<div class="mrow ${live?'next':''} ${endedAt?'ended':''} ${open?'open':''}" data-id="${id}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(teamName(teamByNo(home)))} vs ${esc(teamName(teamByNo(away)))} — бүрэлдэхүүн">
+   <span class="no">${index+1}</span>
+   ${side(teamByNo(home),true)}<span class="vs">VS</span>${side(teamByNo(away))}<span class="st">${live?'LIVE · ':endedAt?'ДУУССАН · ':''}BO2<span class="chev" aria-hidden="true"></span></span>
+   <div class="roster"><div><div class="roster-in">${rosterHtml(teamByNo(home))}${rosterHtml(teamByNo(away))}</div></div></div>
+   <div class="match-tools"><span class="muted">${caster?`Кастер · ${esc(caster)}`:'Кастер зарлаагүй'}</span><div class="match-actions">${admin}${start}${watch}</div></div>
+  </div>`;
+  if(!rounds.has(round))rounds.set(round,[]);
+  rounds.get(round).push({html:row,live});
+ });
+ $('#sched').innerHTML=[...rounds].map(([round,rows])=>`<section class="round" aria-label="Тойрог ${round}">
+  <div class="round-h"><h3>Тойрог ${round}</h3><span>${roundWeek(round)}</span>${rows.some(r=>r.live)?'<span class="live">● LIVE</span>':''}</div>
+  ${rows.map(r=>r.html).join('')}
+ </section>`).join('');
+}
+
+let activeLiveId=null;
+const leaguePanels={
+ teams:['draft'],
+ schedule:['schedCard'],
+ rules:['formatCard','rulesCard'],
+ prizes:['leagueCard']
+};
+
+function renderLeagueTabs(live){
+ const done=S?.phase==='done';
+ const hash=location.hash;
+ const requested=hash==='#schedCard'?'schedule':hash.match(/^#tab-(.+)$/)?.[1];
+ const tab=Object.hasOwn(leaguePanels,requested)?requested:'teams';
+ $('#leagueTabs').classList.toggle('hidden',!done||live);
+ for(const [name,panels] of Object.entries(leaguePanels)){
+  const selected=done&&tab===name;
+  const link=$(`[data-league-tab="${name}"]`);
+  if(selected)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+  for(const id of panels){
+   if(id==='draft'&&!done)continue;
+   $(`#${id}`).classList.toggle('hidden',!selected||live);
+  }
+ }
+}
+
+function renderLive(){
+ const match=matchById(location.hash.match(/^#live-(\d+-\d+)$/)?.[1]);
+ const open=Boolean(match?.startedAt);
+ $('#liveRoom').classList.toggle('hidden',!open);
+ renderLeagueTabs(open);
+ const media=$('#liveMedia');
+ if(!open){
+  if(activeLiveId)media.replaceChildren();
+  activeLiveId=null;
+  return;
+ }
+ const changed=activeLiveId!==match.id;
+ activeLiveId=match.id;
+ const team=no=>{const t=teamByNo(no);return `<div>${teamLogo(t)}<h3>${esc(teamName(t))}</h3>${teamSub(t)?`<small class="muted">${teamSub(t)}</small>`:''}</div>`};
+ const badge=$('#liveRoom .live-badge');
+ badge.textContent=match.endedAt?'ДУУССАН':'LIVE';
+ badge.classList.toggle('ended',Boolean(match.endedAt));
+ $('#liveTeams').innerHTML=`${team(match.home)}<div class="muted">VS<br>BO2</div>${team(match.away)}`;
+ $('#liveCaster').textContent=match.caster?`Кастер · ${match.caster}`:'Кастер зарлаагүй';
+ const link=$('#liveYoutube');
+ const videoId=match.videoId||'';
+ link.classList.toggle('hidden',!videoId);
+ if(videoId)link.href=watchUrl(videoId);
+ else link.removeAttribute('href');
+ if(changed||media.dataset.video!==videoId){
+  media.dataset.video=videoId;
+  if(videoId){
+   const player=document.createElement('iframe');
+   player.src=`https://www.youtube-nocookie.com/embed/${videoId}`;
+   player.title='YouTube шууд дамжуулалт';
+   player.allow='encrypted-media; picture-in-picture; fullscreen';
+   player.allowFullscreen=true;
+   player.referrerPolicy='strict-origin-when-cross-origin';
+   media.replaceChildren(player);
+  }else{
+   const placeholder=document.createElement('p');
+   placeholder.className='muted';
+   placeholder.textContent='YouTube дамжуулалтын холбоос хүлээж байна.';
+   media.replaceChildren(placeholder);
+  }
+ }
+ if(changed)$('#liveRoom').scrollIntoView({block:'start'});
+}
+
+window.addEventListener('hashchange',renderLive);
+$('#liveBack').onclick=()=>{location.hash='tab-schedule'};
+const casterDialog=$('#casterDialog');
+const casterForm=$('#casterForm');
+$('#casterCancel').onclick=()=>casterDialog.close();
+$('#casterClear').onclick=async()=>{
+ if(!confirm('Энэ тоглолтын кастер болон YouTube холбоосыг устгах уу?'))return;
+ const result=await act('clearMatchCaster',{id:casterForm.dataset.match});
+ if(result?.ok)casterDialog.close();
+};
+const teamNameDialog=$('#teamNameDialog');
+const teamNameForm=$('#teamNameForm');
+$('#teamNameCancel').onclick=()=>teamNameDialog.close();
+$('#teams').addEventListener('click',e=>{
+ const b=e.target.closest('[data-team-name]');if(!b)return;
+ const t=teamByNo(Number(b.dataset.teamName));
+ teamNameForm.dataset.no=t.no;
+ $('#teamNameTitle').textContent=`Баг ${t.no}-ийн нэр, зураг`;
+ renderLogoPreview();
+ teamNameForm.elements.name.value=t.name||'';
+ teamNameDialog.showModal();
+ teamNameForm.elements.name.select();
+});
+function renderLogoPreview(){
+ const t=teamByNo(Number(teamNameForm.dataset.no));if(!t)return;
+ $('#teamLogoPreview').innerHTML=teamLogo(t,{fallback:true,cls:'big'});
+ $('#teamLogoRemove').classList.toggle('hidden',!t.logo);
+}
+// Square-crop and shrink to 256px in the browser so uploads stay small.
+async function logoBytes(file){
+ const img=await createImageBitmap(file);
+ const side=Math.min(img.width,img.height),size=256;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ canvas.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
+ img.close();
+ const toBlob=(type,q)=>new Promise(r=>canvas.toBlob(r,type,q));
+ let blob=await toBlob('image/webp',.88);
+ if(!blob||blob.type!=='image/webp')blob=await toBlob('image/png'); // Safari: no WEBP encoding
+ return blob.arrayBuffer();
+}
+$('#teamLogoInput').addEventListener('change',async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ let image;
+ try{image=await logoBytes(file)}catch{toast('Зургийг уншиж чадсангүй',true);return}
+ const label=$('label[for="teamLogoInput"]');label.textContent='Оруулж байна…';
+ await act('setTeamLogo',{no:Number(teamNameForm.dataset.no),image});
+ label.textContent='Зураг оруулах';
+ renderLogoPreview();
+});
+$('#teamLogoRemove').onclick=async()=>{
+ if(!confirm('Багийн зургийг устгах уу?'))return;
+ await act('removeTeamLogo',{no:Number(teamNameForm.dataset.no)});
+ renderLogoPreview();
+};
+teamNameForm.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const submit=teamNameForm.querySelector('[type="submit"]');
+ submit.disabled=true;
+ const result=await act('setTeamName',{no:Number(teamNameForm.dataset.no),name:teamNameForm.elements.name.value});
+ submit.disabled=false;
+ if(result?.ok)teamNameDialog.close();
+});
+const MATCH_CONFIRM={
+ endMatch:'Тоглолтыг дууссан гэж тэмдэглэх үү?',
+ cancelMatchStart:'Эхлүүлснийг буцааж, тоглолтыг эхлээгүй төлөвт оруулах уу?',
+};
+$('#sched').addEventListener('keydown',e=>{
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches('.mrow[data-id]')){e.preventDefault();toggleMatch(e.target)}
+});
+$('#sched').addEventListener('click',async e=>{
+ const row=e.target.closest('.mrow[data-id]');
+ if(row&&!e.target.closest('button,a,.roster,.match-tools')){toggleMatch(row);return}
+ const edit=e.target.closest('[data-edit-caster]');
+ if(edit){
+  const match=matchById(edit.dataset.editCaster);
+  casterForm.dataset.match=match.id;
+  casterForm.elements.caster.value=match.caster||'';
+  casterForm.elements.youtubeUrl.value=match.videoId?watchUrl(match.videoId):'';
+  casterDialog.showModal();
+  return;
+ }
+ const button=e.target.closest('[data-match-action]');
+ if(!button)return;
+ const {matchAction:type,id}=button.dataset;
+ if(MATCH_CONFIRM[type]&&!confirm(MATCH_CONFIRM[type]))return;
+ button.disabled=true;
+ const result=await act(type,{id});
+ button.disabled=false;
+ if(result?.ok&&type==='startMatch')location.hash=`live-${id}`;
+ if(result?.ok&&type==='cancelMatchStart'&&location.hash===`#live-${id}`)location.hash='schedCard';
+});
+casterForm.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const submit=casterForm.querySelector('[type="submit"]');
+ submit.disabled=true;
+ const result=await act('setMatchCaster',{id:casterForm.dataset.match,...Object.fromEntries(new FormData(casterForm))});
+ submit.disabled=false;
+ if(result?.ok)casterDialog.close();
+});
 
 function renderDraft(prev){
  const done=S.phase==='done',cur=S.order[S.pickIndex];
@@ -427,10 +738,9 @@ function renderDraft(prev){
  const missing=S.players.filter(p=>!p.company).length;
  $('#coEditBtn').textContent=coEdit?'✓ Дууссан':`Компани засах${missing?` (${missing} дутуу)`:''}`;
  $('#coEditBtn').classList.toggle('red',coEdit);
- const b=$('#banner');b.className='banner'+(mine?' mine':'');
+ const b=$('#banner');b.className='banner'+(mine?' mine':'')+(done&&!S.tierConflict?' hidden':'');
  if(S.tierConflict)b.innerHTML=`<div class="big">Tier-ийн давхардал</div><div class="muted">${esc(S.tierConflict)}</div>`;
- else if(done)b.innerHTML=`<div class="big">🏁 Бүх багууд бүрдлээ</div><div class="muted">${S.teams.length} баг · ${S.teams.reduce((n,t)=>n+t.players.length,0)} тоглогч · 1-р байр 1,200,000₮ · 2-р байр 300,000₮</div>`;
- else{
+ else if(!done){
   const capt=P(S.teams.find(t=>t.no===cur).captainId);
   b.innerHTML=`<div><div class="big">${mine?'Таны ээлж! Тоглогч сонгоно уу':`Баг ${cur} сонгож байна`}</div><div class="muted">Ахлагч: ${esc(capt.name)} · Сонголт ${S.pickIndex+1}/${S.order.length}</div></div>`+
    (ME?'':`<div class="muted">Ахлагч бол нэвтэрч ээлжээ хүлээнэ үү</div>`);
@@ -451,7 +761,9 @@ function renderDraft(prev){
   let slots=ps.map((p,i)=>`<div class="slot ${i===0?'capt':''} ${p.id===lastId?'new':''} ${editBtn?'ed':''}"><div><b>${esc(p.name)} ${co(p)}</b><small>${p.mmr} · ${ROLES[p.pos]} / P${p.sec}</small>${sel(p)}</div>${editBtn?`<button class="ib" title="Засах" data-edit="${p.id}"><svg width="15" height="15"><use href="#i-edit"/></svg></button>`:''}</div>`).join('');
   for(let i=ps.length;i<5;i++)slots+=`<div class="slot empty">—</div>`;
   const tn=teamName(t);
-  return `<div class="team ${t.no===cur&&!done?'turn':''} ${ME&&ME.team===t.no?'me':''}"><h3><span class="tname">${esc(tn)}</span><span class="muted" style="font-size:14px">${ps.length}/5</span></h3><div class="avg">Нийт ${total} · Дундаж ${avg} MMR</div>${slots}</div>`;
+  const canRename=done&&(isAdmin()||(ME?.role==='captain'&&ME.team===t.no));
+  const rename=canRename?`<button class="ib" title="Багийн нэр, зураг өөрчлөх" data-team-name="${t.no}"><svg width="14" height="14"><use href="#i-edit"/></svg></button>`:'';
+  return `<div class="team ${t.no===cur&&!done?'turn':''} ${ME&&ME.team===t.no?'me':''}"><h3><span class="tn-edit">${teamLogo(t)}<span class="tname">${esc(tn)}</span>${rename}</span><span class="muted" style="font-size:14px">${ps.length}/5</span></h3><div class="avg">Нийт ${total} · Дундаж ${avg} MMR</div>${slots}</div>`;
  }).join('');
  const tiers=tierOf();
  const assigned=new Map(S.teams.flatMap(t=>t.players.map(id=>[id,t])));

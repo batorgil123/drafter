@@ -1,12 +1,10 @@
 # Dependencies
 node_modules/
 
-# Runtime state (draft data)
-data.json
-
 # Environment / secrets
 .env
 .env.*
+!.env.example
 
 # Logs
 *.log

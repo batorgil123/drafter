@@ -5,9 +5,19 @@ const { Server } = require('socket.io');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { MongoClient } = require('mongodb');
+
+// Load .env when present (Node 20.12+). Real environment variables take precedence.
+try { process.loadEnvFile(path.join(__dirname, '.env')); } catch {}
 
 const PORT = process.env.PORT || 3000;
-const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
+// All state (draft, casters, YouTube links, match start times) lives in MongoDB.
+const MONGODB_URI = process.env.MONGODB_URI;
+if (!MONGODB_URI) {
+  console.error('MONGODB_URI is required (see .env.example)');
+  process.exit(1);
+}
+const MONGODB_DB = process.env.MONGODB_DB || 'dotaleague';
 const SECRET = process.env.SECRET || 'change-me-steppe-secret';
 const ACCOUNTS = process.env.ACCOUNTS_JSON
   ? JSON.parse(process.env.ACCOUNTS_JSON)
@@ -19,8 +29,7 @@ if (process.env.TEAM6_PASSWORD) {
     ACCOUNTS.push({ username: 'team6', password: process.env.TEAM6_PASSWORD, role: 'captain', team: 6 });
   }
 }
-// Finished draft committed to the repo. Used whenever DATA_FILE has no finished draft, so a
-// fresh deploy (no persistent disk) still shows the final teams.
+// Finished draft committed to the repo. Seeds an empty database (or one without a finished draft).
 const FINAL_DRAFT = JSON.parse(fs.readFileSync(path.join(__dirname, 'draft-final.json'), 'utf8'));
 const TEAM_COUNT = 6;
 const MIN_PLAYERS = TEAM_COUNT * 5;
@@ -34,13 +43,18 @@ function rankDraftTiers(players) {
   ]));
 }
 
-function loadState() {
-  let saved;
-  try {
-    saved = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
+let stateCollection;
+let logoCollection; // team images: { _id: teamNo, data: Binary, contentType, updatedAt }
+async function readSavedState() {
+  const client = new MongoClient(MONGODB_URI);
+  await client.connect();
+  stateCollection = client.db(MONGODB_DB).collection('state');
+  logoCollection = client.db(MONGODB_DB).collection('teamLogos');
+  const doc = await stateCollection.findOne({ _id: 'main' });
+  return doc?.state;
+}
+
+function loadState(saved) {
   // Keep a saved finished draft (it may hold later company/player edits); anything else
   // falls back to the committed final draft.
   if (!saved || saved.version !== STATE_VERSION || saved.phase !== 'done') return structuredClone(FINAL_DRAFT);
@@ -48,11 +62,74 @@ function loadState() {
   return saved;
 }
 
-let state = loadState();
-function save() {
-  const temporaryFile = DATA_FILE + '.tmp';
-  fs.writeFileSync(temporaryFile, JSON.stringify(state, null, 2) + '\n', { mode: 0o600 });
-  fs.renameSync(temporaryFile, DATA_FILE);
+let state;
+
+function leagueMatches() {
+  if (state.phase !== 'done') return [];
+  const rotation = state.teams.map(team => team.no);
+  const matches = [];
+  for (let round = 1; round < rotation.length; round++) {
+    for (let i = 0; i < rotation.length / 2; i++) {
+      const home = rotation[i];
+      const away = rotation[rotation.length - 1 - i];
+      const id = [home, away].sort((a, b) => a - b).join('-');
+      matches.push({ id, round, home, away, ...state.matchDetails[id] });
+    }
+    rotation.splice(1, 0, rotation.pop());
+  }
+  return matches;
+}
+
+function getMatch(id) {
+  const match = leagueMatches().find(match => match.id === id);
+  if (!match) throw new Error('Тоглолт олдсонгүй');
+  return match;
+}
+
+// Merge changes into a match's details; undefined removes a field, and an empty entry is dropped.
+function updateMatch(id, changes) {
+  const details = { ...state.matchDetails[id], ...changes };
+  for (const key of Object.keys(details)) if (details[key] === undefined) delete details[key];
+  if (Object.keys(details).length) state.matchDetails[id] = details;
+  else delete state.matchDetails[id];
+}
+
+// Captains may only touch their own team; admin any team.
+function editableTeam(a, no) {
+  const team = state.teams.find((t) => t.no === Number(no));
+  if (!team) throw new Error('Баг олдсонгүй');
+  if (a.role !== 'admin' && a.team !== team.no) throw new Error('Зөвхөн өөрийн багийг өөрчилнө');
+  return team;
+}
+
+const MAX_LOGO_BYTES = 512 * 1024;
+function imageType(buf) { // raster only (no SVG), checked by magic bytes
+  if (buf.length > 8 && buf.readUInt32BE(0) === 0x89504e47) return 'image/png';
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+function youtubeVideoId(value) {
+  const link = typeof value === 'string' ? value.trim() : '';
+  if (!link) return '';
+  let id;
+  try {
+    const url = new URL(link);
+    if (url.protocol === 'https:' || url.protocol === 'http:') {
+      if (url.hostname === 'youtu.be') id = url.pathname.slice(1);
+      if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname)) {
+        id = url.pathname === '/watch'
+          ? url.searchParams.get('v')
+          : url.pathname.match(/^\/(?:live|embed)\/([^/]+)\/?$/)?.[1];
+      }
+    }
+  } catch {}
+  if (!id || !/^[\w-]{11}$/.test(id)) throw new Error('YouTube бичлэг эсвэл live холбоос оруулна уу');
+  return id;
+}
+async function save() {
+  await stateCollection.replaceOne({ _id: 'main' }, { state, updatedAt: new Date() }, { upsert: true });
 }
 
 // ---------- auth (stateless signed tokens) ----------
@@ -101,6 +178,55 @@ function playerFrom(d) {
 }
 
 const actions = {
+  setMatchCaster(a, data) {
+    const match = getMatch(data.id);
+    updateMatch(match.id, {
+      caster: clean(data.caster, 80) || undefined,
+      videoId: youtubeVideoId(data.youtubeUrl) || undefined,
+    });
+  },
+  clearMatchCaster(a, data) {
+    updateMatch(getMatch(data.id).id, { caster: undefined, videoId: undefined });
+  },
+  endMatch(a, data) {
+    const match = getMatch(data.id);
+    if (!match.startedAt) throw new Error('Тоглолт эхлээгүй байна');
+    if (!match.endedAt) updateMatch(match.id, { endedAt: Date.now() });
+  },
+  reopenMatch(a, data) { // undo "end": back to live
+    updateMatch(getMatch(data.id).id, { endedAt: undefined });
+  },
+  cancelMatchStart(a, data) { // undo an accidental start: back to not started
+    updateMatch(getMatch(data.id).id, { startedAt: undefined, endedAt: undefined });
+  },
+  setTeamName(a, data) { // empty resets to "Баг N"
+    const team = editableTeam(a, data.no);
+    const name = clean(data.name, 24).replace(/\s+/g, ' ');
+    if (name && state.teams.some((t) => t !== team && t.name?.toLowerCase() === name.toLowerCase())) {
+      throw new Error('Ийм нэртэй баг байна');
+    }
+    if (name) team.name = name; else delete team.name;
+  },
+  async setTeamLogo(a, data) {
+    const team = editableTeam(a, data.no);
+    if (!Buffer.isBuffer(data.image)) throw new Error('Зураг сонгоно уу');
+    if (data.image.length > MAX_LOGO_BYTES) throw new Error('Зураг 512KB-аас ихгүй байх ёстой');
+    const contentType = imageType(data.image);
+    if (!contentType) throw new Error('PNG, JPG эсвэл WEBP зураг оруулна уу');
+    const updatedAt = new Date();
+    await logoCollection.replaceOne({ _id: team.no }, { data: data.image, contentType, updatedAt }, { upsert: true });
+    team.logo = updatedAt.getTime(); // version for the image URL (cache busting)
+  },
+  async removeTeamLogo(a, data) {
+    const team = editableTeam(a, data.no);
+    await logoCollection.deleteOne({ _id: team.no });
+    delete team.logo;
+  },
+  startMatch(a, data) {
+    const match = getMatch(data.id);
+    if (match.startedAt) return;
+    updateMatch(match.id, { startedAt: Date.now() });
+  },
   // ---- admin ----
   addPlayer(a, d) {
     if (state.phase !== 'setup') throw new Error('Тоглогчийг драфт эхлэхээс өмнө нэмнэ үү');
@@ -183,12 +309,26 @@ const actions = {
     if (state.pickIndex >= state.order.length) state.phase = 'done';
   },
 };
-const CAPTAIN_ALLOWED = new Set(['pick']);
+// Captains: only their own team's name and image. Everything else is admin-only.
+const CAPTAIN_ALLOWED = new Set(['setTeamName', 'setTeamLogo', 'removeTeamLogo']);
 
 // ---------- server ----------
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_, res) => res.send('ok'));
+app.get('/team-logo/:no', async (req, res, next) => {
+  try {
+    const doc = await logoCollection.findOne({ _id: Number(req.params.no) });
+    if (!doc) return res.sendStatus(404);
+    res.set({
+      'Content-Type': doc.contentType,
+      'Cache-Control': 'public, max-age=31536000, immutable', // URL carries ?v=<version>
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'",
+    });
+    res.send(Buffer.from(doc.data.buffer));
+  } catch (error) { next(error); }
+});
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: false } });
 
@@ -208,7 +348,7 @@ function draftTierConflict() {
 
 function sendState(socket) {
   const online = socket.data.acct?.role === 'admin' ? { online: io.engine.clientsCount } : {};
-  socket.emit('state', { ...state, ...online, tierConflict: draftTierConflict() });
+  socket.emit('state', { ...state, ...online, matches: leagueMatches(), tierConflict: draftTierConflict() });
 }
 const broadcast = () => io.sockets.sockets.forEach(sendState);
 
@@ -226,26 +366,40 @@ io.on('connection', (socket) => {
   });
   socket.on('logout', () => { socket.data.acct = null; socket.emit('me', null); sendState(socket); });
 
+  // Actions run one at a time so an async save never interleaves with another change.
   socket.on('action', ({ type, data } = {}, cb) => {
-    const a = socket.data.acct; const fn = Object.hasOwn(actions, type) ? actions[type] : null;
-    try {
-      if (!fn) throw new Error('Үл мэдэгдэх үйлдэл');
-      if (!a) throw new Error('Нэвтэрнэ үү');
-      if (a.role !== 'admin' && !CAPTAIN_ALLOWED.has(type)) throw new Error('Зөвхөн админ');
-      const previousState = structuredClone(state);
+    actionQueue = actionQueue.then(async () => {
+      const a = socket.data.acct; const fn = Object.hasOwn(actions, type) ? actions[type] : null;
       try {
-        fn(a, data || {});
-        save();
-      } catch (error) {
-        state = previousState;
-        throw error;
-      }
-      broadcast();
-      cb && cb({ ok: true });
-    } catch (e) { cb && cb({ error: e.message }); }
+        if (!fn) throw new Error('Үл мэдэгдэх үйлдэл');
+        if (!a) throw new Error('Нэвтэрнэ үү');
+        if (a.role !== 'admin' && !CAPTAIN_ALLOWED.has(type)) throw new Error('Зөвхөн админ');
+        const previousState = state;
+        state = structuredClone(previousState);
+        try {
+          await fn(a, data || {});
+          await save();
+        } catch (error) {
+          state = previousState;
+          if (error.name?.startsWith('Mongo')) console.error('save failed', error);
+          throw error;
+        }
+        broadcast();
+        cb && cb({ ok: true });
+      } catch (e) { cb && cb({ error: e.name?.startsWith('Mongo') ? 'Хадгалж чадсангүй, дахин оролдоно уу' : e.message }); }
+    });
   });
   socket.on('disconnect', () => setTimeout(broadcast, 50));
 });
 
-save();
-server.listen(PORT, () => console.log(`Snake draft running on http://localhost:${PORT}`));
+let actionQueue = Promise.resolve();
+
+(async () => {
+  state = loadState(await readSavedState());
+  state.matchDetails ??= {};
+  await save();
+  server.listen(PORT, () => console.log(`Snake draft running on http://localhost:${PORT} (storage: MongoDB ${MONGODB_DB})`));
+})().catch((error) => {
+  console.error('Startup failed', error);
+  process.exit(1);
+});
