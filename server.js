@@ -318,7 +318,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_, res) => res.send('ok'));
 app.get('/team-logo/:no', async (req, res, next) => {
   try {
-    const doc = await logoCollection.findOne({ _id: Number(req.params.no) });
+    const no = Number(req.params.no);
+    if (!state?.teams.some((team) => team.no === no)) return res.sendStatus(404);
+    const doc = await logoCollection.findOne({ _id: no });
     if (!doc) return res.sendStatus(404);
     res.set({
       'Content-Type': doc.contentType,
@@ -330,7 +332,51 @@ app.get('/team-logo/:no', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: false } });
+// 600KB covers the 512KB team image plus overhead (socket.io default is 1MB).
+const io = new Server(server, { cors: { origin: false }, maxHttpBufferSize: 600 * 1024 });
+
+// ---------- abuse limits ----------
+// Per-IP limits are generous because an office shares one public IP.
+const MAX_CONNECTIONS_PER_IP = 100;
+const connectionsByIp = new Map();
+function clientIp(socket) { // Render puts the client address first in X-Forwarded-For
+  const forwarded = socket.handshake.headers['x-forwarded-for'];
+  return (typeof forwarded === 'string' && forwarded.split(',')[0].trim()) || socket.handshake.address;
+}
+// Fixed-window counter: `limit` hits per `windowMs` for each key.
+function windowCounter(limit, windowMs) {
+  const hits = new Map();
+  const entry = (key) => {
+    const now = Date.now();
+    let e = hits.get(key);
+    if (!e || e.reset <= now) { e = { count: 0, reset: now + windowMs }; hits.set(key, e); }
+    return e;
+  };
+  setInterval(() => {
+    const now = Date.now();
+    for (const [key, e] of hits) if (e.reset <= now) hits.delete(key);
+  }, windowMs).unref();
+  return { blocked: (key) => entry(key).count >= limit, hit: (key) => { entry(key).count++; } };
+}
+const newConnections = windowCounter(120, 60_000); // per IP
+const loginFailuresByIp = windowCounter(20, 5 * 60_000);
+const loginFailuresByUser = windowCounter(30, 5 * 60_000); // also stops guessing spread over many IPs
+const actionRate = windowCounter(20, 10_000); // per socket
+const TOO_MANY = 'Хэт олон хүсэлт. Түр хүлээгээд дахин оролдоно уу';
+
+io.use((socket, next) => {
+  const ip = clientIp(socket);
+  const open = connectionsByIp.get(ip) || 0;
+  if (open >= MAX_CONNECTIONS_PER_IP || newConnections.blocked(ip)) return next(new Error(TOO_MANY));
+  newConnections.hit(ip);
+  connectionsByIp.set(ip, open + 1);
+  socket.data.ip = ip;
+  socket.on('disconnect', () => {
+    const left = (connectionsByIp.get(ip) || 1) - 1;
+    if (left) connectionsByIp.set(ip, left); else connectionsByIp.delete(ip);
+  });
+  next();
+});
 
 function draftTierConflict() {
   if (!state.draftTiers) return null;
@@ -346,38 +392,70 @@ function draftTierConflict() {
   return null;
 }
 
-function sendState(socket) {
-  const online = socket.data.acct?.role === 'admin' ? { online: io.engine.clientsCount } : {};
-  socket.emit('state', { ...state, ...online, matches: leagueMatches(), tierConflict: draftTierConflict() });
+const statePayload = () => ({ ...state, matches: leagueMatches(), tierConflict: draftTierConflict() });
+function sendState(socket, payload = statePayload()) {
+  socket.emit('state', socket.data.acct?.role === 'admin' ? { ...payload, online: io.engine.clientsCount } : payload);
 }
-const broadcast = () => io.sockets.sockets.forEach(sendState);
+const broadcast = () => {
+  const payload = statePayload();
+  io.sockets.sockets.forEach((socket) => sendState(socket, payload));
+};
+// Joins/leaves only change the admins' online counter: batch them into one update per second
+// instead of re-sending the whole state to everyone on every connection.
+let onlineTimer = null;
+function scheduleOnlineUpdate() {
+  if (onlineTimer) return;
+  onlineTimer = setTimeout(() => {
+    onlineTimer = null;
+    const payload = statePayload();
+    io.sockets.sockets.forEach((socket) => { if (socket.data.acct?.role === 'admin') sendState(socket, payload); });
+  }, 1000);
+}
+// Clients may send anything: never trust the payload shape or that the ack is a function.
+const ackOf = (cb) => (typeof cb === 'function' ? cb : () => {});
+const fields = (payload) => (payload && typeof payload === 'object' ? payload : {});
 
 io.on('connection', (socket) => {
   socket.data.acct = verify(socket.handshake.auth && socket.handshake.auth.token);
   socket.emit('me', socket.data.acct);
-  broadcast();
+  sendState(socket);
+  scheduleOnlineUpdate();
 
-  socket.on('login', ({ username, password } = {}, cb) => {
-    const u = ACCOUNTS.find((x) => x.username === String(username || '').trim().toLowerCase() && x.password === password);
-    if (!u) return cb && cb({ error: 'Нэвтрэх нэр эсвэл нууц үг буруу' });
+  socket.on('login', (payload, cb) => {
+    const reply = ackOf(cb);
+    const { username, password } = fields(payload);
+    const name = String(username || '').trim().toLowerCase().slice(0, 40);
+    if (loginFailuresByIp.blocked(socket.data.ip) || loginFailuresByUser.blocked(name)) return reply({ error: TOO_MANY });
+    const u = ACCOUNTS.find((x) => x.username === name && x.password === password);
+    if (!u) {
+      loginFailuresByIp.hit(socket.data.ip);
+      loginFailuresByUser.hit(name);
+      return reply({ error: 'Нэвтрэх нэр эсвэл нууц үг буруу' });
+    }
     socket.data.acct = { username: u.username, role: u.role, team: u.team || null };
-    cb && cb({ token: makeToken(u), me: socket.data.acct });
+    reply({ token: makeToken(u), me: socket.data.acct });
     sendState(socket);
   });
   socket.on('logout', () => { socket.data.acct = null; socket.emit('me', null); sendState(socket); });
 
   // Actions run one at a time so an async save never interleaves with another change.
-  socket.on('action', ({ type, data } = {}, cb) => {
+  // Cheap checks happen before queueing so junk requests cannot delay real ones.
+  socket.on('action', (payload, cb) => {
+    const reply = ackOf(cb);
+    const { type, data } = fields(payload);
+    const a = socket.data.acct;
+    const fn = typeof type === 'string' && Object.hasOwn(actions, type) ? actions[type] : null;
+    if (!a) return reply({ error: 'Нэвтэрнэ үү' });
+    if (actionRate.blocked(socket.id)) return reply({ error: TOO_MANY });
+    actionRate.hit(socket.id);
+    if (!fn) return reply({ error: 'Үл мэдэгдэх үйлдэл' });
+    if (a.role !== 'admin' && !CAPTAIN_ALLOWED.has(type)) return reply({ error: 'Зөвхөн админ' });
     actionQueue = actionQueue.then(async () => {
-      const a = socket.data.acct; const fn = Object.hasOwn(actions, type) ? actions[type] : null;
       try {
-        if (!fn) throw new Error('Үл мэдэгдэх үйлдэл');
-        if (!a) throw new Error('Нэвтэрнэ үү');
-        if (a.role !== 'admin' && !CAPTAIN_ALLOWED.has(type)) throw new Error('Зөвхөн админ');
         const previousState = state;
         state = structuredClone(previousState);
         try {
-          await fn(a, data || {});
+          await fn(a, fields(data));
           await save();
         } catch (error) {
           state = previousState;
@@ -385,11 +463,11 @@ io.on('connection', (socket) => {
           throw error;
         }
         broadcast();
-        cb && cb({ ok: true });
-      } catch (e) { cb && cb({ error: e.name?.startsWith('Mongo') ? 'Хадгалж чадсангүй, дахин оролдоно уу' : e.message }); }
+        reply({ ok: true });
+      } catch (e) { reply({ error: e.name?.startsWith('Mongo') ? 'Хадгалж чадсангүй, дахин оролдоно уу' : e.message }); }
     });
   });
-  socket.on('disconnect', () => setTimeout(broadcast, 50));
+  socket.on('disconnect', scheduleOnlineUpdate);
 });
 
 let actionQueue = Promise.resolve();
