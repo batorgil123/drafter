@@ -294,7 +294,6 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
 .standings tr.q td:first-child{box-shadow:inset 3px 0 0 var(--teal)}
 .standings tr.q .pos{color:var(--teal)}
 .standings tr.cut td{border-bottom:2px dashed #2f5a5d}
-.standings .tie{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;border:1px solid rgba(232,184,74,.55);color:var(--gold);font:600 10.5px/1.5 Inter,sans-serif;vertical-align:middle}
 .form{display:inline-flex;gap:3px}
 .form i{width:20px;height:20px;border-radius:5px;font:700 10.5px/20px Inter,sans-serif;font-style:normal;color:#0b0d10;text-align:center}
 .form .W{background:var(--green)}.form .D{background:#8a939b}.form .L{background:var(--red)}
@@ -650,12 +649,11 @@ function standings(){
 }
 function renderStandings(){
  const list=standings(),played=(S.matches||[]).filter(finalResult).length;
- const tied=pts=>list.filter(r=>r.pts===pts).length>1;
  const FORM={W:'Х',D:'Т',L:'Я'};
  $('#standingsSub').textContent=`${played}/${(S.matches||[]).length} тоглолт дууссан · дууссан тоглолтуудын үр дүнгээр автоматаар тооцно`;
  $('#standings').innerHTML=list.map((r,i)=>`<tr class="${i<4?'q':''} ${i===3?'cut':''}">
   <td class="pos">${i+1}</td>
-  <td class="tcol"><div class="tcell">${teamLogo(r.team,{fallback:true})}<div><b>${esc(teamName(r.team))}</b>${played&&tied(r.pts)?'<span class="tie" title="Оноо тэнцсэн: BO1 тоглож шийднэ">тэнцүү</span>':''}</div></div></td>
+  <td class="tcol"><div class="tcell">${teamLogo(r.team,{fallback:true})}<div><b>${esc(teamName(r.team))}</b></div></div></td>
   <td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>
   <td class="opt">${r.gf}:${r.ga}</td>
   <td class="opt"><span class="form">${r.form.slice(-3).map(f=>`<i class="${f}" title="${f==='W'?'2:0 хожил':f==='D'?'1:1 тэнцээ':'0:2 ялагдал'}">${FORM[f]}</i>`).join('')||'<span class="muted">—</span>'}</span></td>
