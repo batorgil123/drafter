@@ -38,6 +38,7 @@ header h1 .acc{color:var(--teal)}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 button{font:inherit;cursor:pointer;border:0;border-radius:8px;color:var(--text)}
 .btn{padding:9px 16px;font-weight:600;display:inline-flex;gap:8px;align-items:center;background:#1b2027;border:1px solid var(--line)}
+a.btn{color:var(--text);text-decoration:none;border-radius:8px}
 .btn:hover{background:#222832}
 .btn.red{background:var(--red);border-color:var(--red)}.btn.red:hover{background:var(--red2)}
 .btn.ghost{background:transparent}
@@ -174,7 +175,7 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
 .tier .th h3{font-size:17px;color:var(--gold)}
 .tier .th span{color:var(--mute);font-size:13px}
 @media(max-width:980px){.stats{grid-template-columns:repeat(2,1fr)}.stat.prize{grid-column:1/-1}.cols,.rules{grid-template-columns:1fr}
- .mrow{grid-template-columns:34px minmax(0,1fr) 26px minmax(0,1fr);row-gap:4px}.mrow .no{grid-row:1/3}.mrow .st{grid-column:2/-1;justify-self:start}}
+ .mrow{grid-template-columns:34px minmax(0,1fr) auto minmax(0,1fr);row-gap:4px}.mrow .no{grid-row:1/3}.mrow .st{grid-column:2/-1;justify-self:start}}
 @media(max-width:980px){.grid,.teams{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}}
 @media(max-width:620px){
  .wrap{padding:12px 10px 36px}
@@ -183,9 +184,15 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
  header h1{font-size:24px}
  .stat{padding:10px}
  .stat .v{font-size:clamp(16px,5vw,26px)}
- .mrow{gap:6px;padding:8px;grid-template-columns:22px minmax(0,1fr) 22px minmax(0,1fr)}
+ .mrow{gap:6px;padding:10px 8px;grid-template-columns:20px minmax(0,1fr) auto minmax(0,1fr)}
+ .mrow .tm{gap:6px}
+ .mrow .score{font-size:21px;gap:4px}
+ .match-tools{flex-direction:column;align-items:stretch}
+ .match-actions .btn{flex:1 1 auto;justify-content:center}
+ .ctitle{font-size:19px}
+ .round-h h3{font-size:16px}
  .mrow .tno{display:none}
- .mrow .tlogo{width:44px;height:44px;border-radius:11px}
+ .mrow .tlogo{width:36px;height:36px;border-radius:9px}
  .mrow .tm b{font-size:16px}
 }
 .match-tools{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
@@ -241,7 +248,59 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
   conic-gradient(from var(--ang),#1f4447,#5fd4dc,#2a5c60,#1f4447,#3f9aa1,#a6f0f5,#1f4447) border-box;
  animation:goldSpin 3.5s linear infinite;box-shadow:0 0 14px rgba(95,212,220,.18)}
 @media(prefers-reduced-motion:reduce){.league-tabs a[aria-current="page"]{animation:none}}
-@media(max-width:620px){.league-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+ .league-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -10px 14px;padding:3px 10px 6px;scroll-snap-type:x proximity}
+ .league-tabs::-webkit-scrollbar{display:none}
+ .league-tabs a{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start;padding:8px 13px;font-size:14px}
+}
+/* finished match: score in the middle, winner highlighted */
+.mrow .score{display:flex;align-items:center;justify-content:center;gap:6px;font-family:Oswald,Impact,sans-serif;font-size:26px;font-weight:700;line-height:1}
+.mrow .score b{min-width:18px;text-align:center}
+.mrow .score b.win{color:var(--teal)}
+.mrow .score i{font-style:normal;color:var(--mute);font-size:.7em}
+.mrow .tm.lose{opacity:.5}
+.mrow .tm.win b{color:var(--teal)}
+.mrow .st.res{border-color:#2f5a5d;color:var(--teal)}
+/* result panel inside an opened match card */
+.result-panel{display:grid;gap:12px;padding:12px;margin:8px 0 14px;border:1px solid var(--line);border-radius:12px;background:#0e1115}
+.rp-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.rp-head h4{margin:0;font-size:14px;color:var(--teal)}
+.rp-head .rp-sum{font-weight:600}
+.rp-head small{color:var(--mute);font-size:12px}
+.rp-pick{display:flex;gap:8px;flex-wrap:wrap}
+.rp-pick .btn{flex:1 1 150px;justify-content:center;font-size:13.5px;padding:8px 10px;text-align:center}
+.rp-pick .btn[aria-pressed="true"]{border-color:var(--teal);color:var(--teal);background:#16292b}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shot{margin:0;display:grid;gap:6px;min-width:0}
+.shot a,.shot-empty{display:block;aspect-ratio:16/9;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#090c10}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}
+.shot a:hover img{transform:scale(1.03)}
+.shot-empty{display:grid;place-items:center;color:var(--mute);font-size:13px;border-style:dashed;text-align:center;padding:8px}
+.shot figcaption{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.shot figcaption div{display:flex;gap:6px}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+@media(max-width:480px){.shots{grid-template-columns:minmax(0,1fr)}}
+/* standings */
+.standings-wrap{overflow-x:auto;margin:0 -4px}
+.standings{width:100%;border-collapse:collapse;font-size:14.5px}
+.standings th,.standings td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.standings th{color:var(--mute);font-size:12px;font-weight:600}
+.standings .tcol{text-align:left;white-space:normal;width:40%}
+.standings .tcell{display:flex;align-items:center;gap:10px;min-width:0}
+.standings .tcell .tlogo,.standings .tcell .tno{width:38px;height:38px;border-radius:10px;font-size:15px}
+.standings .tcell b{font-family:Oswald,Impact,sans-serif;font-size:17px;font-weight:600;text-transform:uppercase;overflow-wrap:anywhere;line-height:1.15}
+.standings .pos{font-family:Oswald,Impact,sans-serif;font-size:18px;color:var(--mute)}
+.standings .spts{font-family:Oswald,Impact,sans-serif;font-size:21px;color:var(--teal)}
+.standings tr.q td:first-child{box-shadow:inset 3px 0 0 var(--teal)}
+.standings tr.q .pos{color:var(--teal)}
+.standings tr.cut td{border-bottom:2px dashed #2f5a5d}
+.standings .tie{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;border:1px solid rgba(232,184,74,.55);color:var(--gold);font:600 10.5px/1.5 Inter,sans-serif;vertical-align:middle}
+.form{display:inline-flex;gap:3px}
+.form i{width:20px;height:20px;border-radius:5px;font:700 10.5px/20px Inter,sans-serif;font-style:normal;color:#0b0d10;text-align:center}
+.form .W{background:var(--green)}.form .D{background:#8a939b}.form .L{background:var(--red)}
+.st-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;color:var(--mute);font-size:12.5px}
+.st-legend b{color:var(--text)}
+@media(max-width:620px){.standings .opt{display:none}.standings th,.standings td{padding:9px 4px}.standings .tcell{gap:7px}.standings .tcell b{font-size:15px}.standings .tcell .tlogo,.standings .tcell .tno{width:30px;height:30px}}
 </style>
 </head>
 <body>
@@ -269,6 +328,7 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
  <nav class="league-tabs hidden" id="leagueTabs" aria-label="Тэмцээний мэдээлэл">
   <a class="btn" href="#tab-teams" data-league-tab="teams">Багийн бүрэлдэхүүн</a>
   <a class="btn" href="#tab-schedule" data-league-tab="schedule">Хуваарь, оноолт</a>
+  <a class="btn" href="#tab-standings" data-league-tab="standings">Онооны хүснэгт</a>
   <a class="btn" href="#tab-rules" data-league-tab="rules">Дүрэм, формат</a>
   <a class="btn" href="#tab-prizes" data-league-tab="prizes">Шагнал</a>
   <a class="btn hidden" href="#tab-log" data-league-tab="log">Нэрийн лог</a>
@@ -344,6 +404,16 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
   <div class="muted" style="margin:4px 0 16px;font-size:13.5px">15 цуврал · бүгд BO2 · 12-р сарын 8-наас эхэлнэ · баг бүр долоо хоногт 1 удаа тоглоно</div>
   <div class="sched" id="sched"></div>
   <div class="muted" style="margin-top:12px;font-size:13px">Шигшээ шатны тоглолтын хугацааг хэсгийн шат дууссаны дараа мэдэгдэнэ.</div>
+ </section>
+
+ <section class="card hidden" id="standingsCard">
+  <div class="ctitle"><svg width="24" height="24" class="t"><use href="#i-shield"/></svg><h2>Онооны хүснэгт</h2></div>
+  <div class="muted" style="margin:4px 0 14px;font-size:13.5px" id="standingsSub"></div>
+  <div class="standings-wrap"><table class="standings">
+   <thead><tr><th>#</th><th class="tcol">Баг</th><th title="Тоглосон">Т</th><th title="2:0 хожил">Х</th><th title="1:1 тэнцээ">Тэ</th><th title="0:2 ялагдал">Я</th><th class="opt" title="Хожсон : алдсан тоглолт">Тоглолт</th><th class="opt">Сүүлийн</th><th>Оноо</th></tr></thead>
+   <tbody id="standings"></tbody>
+  </table></div>
+  <div class="st-legend"><span><b>Х</b> 2:0 хожил = 3 оноо</span><span><b>Тэ</b> 1:1 тэнцээ = 1 оноо</span><span><b>Я</b> 0:2 ялагдал = 0 оноо</span><span>Эхний 4 баг шигшээд шалгарна · оноо тэнцвэл BO1 тоглож шийднэ</span></div>
  </section>
 
  <section class="card hidden" id="formatCard">
@@ -424,6 +494,7 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var
  <div class="mfoot"><button type="button" class="btn ghost" data-close>Болих</button><button class="btn red">Хадгалах</button></div>
 </form></div>
 <div id="toast"></div>
+<input type="file" id="shotInput" accept="image/png,image/jpeg,image/webp" hidden>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -479,7 +550,7 @@ function render(prev){
  $('#players').innerHTML=tiersHtml(tierOf(),plCard);
  const done=S.phase==='done';
  if(!setup)renderDraft(prev);
- if(done)renderSchedule();
+ if(done){renderSchedule();renderStandings()}
  renderLive();
 }
 
@@ -537,12 +608,68 @@ function toggleMatch(row){
  row.setAttribute('aria-expanded',open);
  if(open)openMatches.add(row.dataset.id);else openMatches.delete(row.dataset.id);
 }
+// A match counts once it is finished and has a reported BO2 result.
+const finalResult=m=>m.endedAt&&m.result?m.result:null;
+const canReport=m=>isAdmin()||(ME?.role==='captain'&&[m.home,m.away].includes(ME.team)&&Boolean(m.startedAt));
+const shotUrl=(id,game,v)=>`/match-shot/${id}/${game}?v=${v}`;
+function resultSummary(m){
+ const r=m.result;if(!r)return 'Үр дүн оруулаагүй';
+ if(r.home===1)return `${esc(teamName(teamByNo(m.home)))} 1 : 1 ${esc(teamName(teamByNo(m.away)))} · тэнцсэн`;
+ const [w,l]=r.home===2?[m.home,m.away]:[m.away,m.home];
+ return `${esc(teamName(teamByNo(w)))} 2 : 0 хожсон`;
+}
+function resultPanel(m){
+ const edit=canReport(m),r=m.result;
+ const pick=(home,label)=>`<button class="btn" type="button" data-result="${home}" data-id="${m.id}" aria-pressed="${r?.home===home}">${label}</button>`;
+ const by=isAdmin()&&r?.by?`<small>Оруулсан: ${esc(r.by)} · ${fmtDateTime(r.at)}</small>`:'';
+ const shot=game=>{
+  const v=m.shots?.[game];
+  const img=v?`<a href="${shotUrl(m.id,game,v)}" target="_blank" rel="noopener"><img src="${shotUrl(m.id,game,v)}" alt="${game}-р тоглолтын үр дүн" loading="lazy"></a>`
+   :`<div class="shot-empty">${edit?'Үр дүнгийн зураг оруулна уу':'Зураг оруулаагүй'}</div>`;
+  const tools=edit?`<div><button class="btn ghost sm" type="button" data-shot-upload="${game}" data-id="${m.id}">${v?'Солих':'Зураг оруулах'}</button>${v?`<button class="btn ghost sm" type="button" data-shot-remove="${game}" data-id="${m.id}">Устгах</button>`:''}</div>`:'';
+  return `<figure class="shot">${img}<figcaption><span>${game}-р тоглолт</span>${tools}</figcaption></figure>`;
+ };
+ return `<div class="result-panel">
+  <div class="rp-head"><h4>Үр дүн · BO2</h4><span class="rp-sum">${resultSummary(m)}</span>${by}</div>
+  ${edit?`<div class="rp-pick">${pick(2,`${esc(teamName(teamByNo(m.home)))} 2:0`)}${pick(1,'1:1 тэнцээ')}${pick(0,`${esc(teamName(teamByNo(m.away)))} 2:0`)}${isAdmin()&&r?`<button class="btn ghost" type="button" data-match-action="clearMatchResult" data-id="${m.id}">Үр дүн арилгах</button>`:''}</div>`:''}
+  <div class="shots">${shot(1)}${shot(2)}</div>
+ </div>`;
+}
+function standings(){
+ const rows=new Map(S.teams.map(t=>[t.no,{team:t,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,form:[]}]));
+ for(const m of S.matches||[]){
+  const r=finalResult(m);if(!r)continue;
+  const h=rows.get(m.home),a=rows.get(m.away);
+  h.p++;a.p++;h.gf+=r.home;h.ga+=r.away;a.gf+=r.away;a.ga+=r.home;
+  if(r.home===2){h.w++;h.pts+=3;a.l++;h.form.push('W');a.form.push('L')}
+  else if(r.home===1){h.d++;a.d++;h.pts++;a.pts++;h.form.push('D');a.form.push('D')}
+  else{a.w++;a.pts+=3;h.l++;a.form.push('W');h.form.push('L')}
+ }
+ // Points decide; equal points are settled by a BO1, so game difference only orders the display.
+ return [...rows.values()].sort((x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||x.team.no-y.team.no);
+}
+function renderStandings(){
+ const list=standings(),played=(S.matches||[]).filter(finalResult).length;
+ const tied=pts=>list.filter(r=>r.pts===pts).length>1;
+ const FORM={W:'Х',D:'Т',L:'Я'};
+ $('#standingsSub').textContent=`${played}/${(S.matches||[]).length} тоглолт дууссан · дууссан тоглолтуудын үр дүнгээр автоматаар тооцно`;
+ $('#standings').innerHTML=list.map((r,i)=>`<tr class="${i<4?'q':''} ${i===3?'cut':''}">
+  <td class="pos">${i+1}</td>
+  <td class="tcol"><div class="tcell">${teamLogo(r.team,{fallback:true})}<div><b>${esc(teamName(r.team))}</b>${played&&tied(r.pts)?'<span class="tie" title="Оноо тэнцсэн: BO1 тоглож шийднэ">тэнцүү</span>':''}</div></div></td>
+  <td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>
+  <td class="opt">${r.gf}:${r.ga}</td>
+  <td class="opt"><span class="form">${r.form.slice(-3).map(f=>`<i class="${f}" title="${f==='W'?'2:0 хожил':f==='D'?'1:1 тэнцээ':'0:2 ялагдал'}">${FORM[f]}</i>`).join('')||'<span class="muted">—</span>'}</span></td>
+  <td class="spts">${r.pts}</td></tr>`).join('');
+}
 function renderSchedule(){
  const rounds=new Map();
- const side=(team,right=false)=>`<div class="tm ${right?'r':''}">${teamLogo(team,{fallback:true})}<div><b>${esc(teamName(team))}</b>${teamSub(team)?`<small>${teamSub(team)}</small>`:''}</div></div>`;
+ const side=(team,right=false,cls='')=>`<div class="tm ${right?'r':''} ${cls}">${teamLogo(team,{fallback:true})}<div><b>${esc(teamName(team))}</b>${teamSub(team)?`<small>${teamSub(team)}</small>`:''}</div></div>`;
  (S.matches||[]).forEach((match,index)=>{
   const {id,round,home,away,caster,startedAt,endedAt}=match;
   const live=startedAt&&!endedAt;
+  const res=finalResult(match);
+  const homeCls=res?res.home===2?'win':res.home===0?'lose':'':'',awayCls=res?res.away===2?'win':res.away===0?'lose':'':'';
+  const mid=res?`<span class="score" aria-label="${res.home}:${res.away}"><b class="${homeCls}">${res.home}</b><i>:</i><b class="${awayCls}">${res.away}</b></span>`:'<span class="vs">VS</span>';
   const canStart=isAdmin();
   const btn=(action,label,cls='ghost')=>`<button class="btn ${cls}" type="button" data-match-action="${action}" data-id="${id}">${label}</button>`;
   const watch=startedAt?`<a class="btn ${live?'red':'ghost'}" href="#live-${id}">${live?'Live үзэх':'Бичлэг үзэх'}</a>`:'';
@@ -556,8 +683,8 @@ function renderSchedule(){
   const open=openMatches.has(id);
   const row=`<div class="mrow ${live?'next':''} ${endedAt?'ended':''} ${open?'open':''}" data-id="${id}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(teamName(teamByNo(home)))} vs ${esc(teamName(teamByNo(away)))} — бүрэлдэхүүн">
    <span class="no">${index+1}</span>
-   ${side(teamByNo(home),true)}<span class="vs">VS</span>${side(teamByNo(away))}<span class="st">${live?'LIVE · ':endedAt?'ДУУССАН · ':''}BO2<span class="chev" aria-hidden="true"></span></span>
-   <div class="roster"><div><div class="roster-in">${rosterHtml(teamByNo(home))}${rosterHtml(teamByNo(away))}</div></div></div>
+   ${side(teamByNo(home),true,homeCls)}${mid}${side(teamByNo(away),false,awayCls)}<span class="st ${res?'res':''}">${live?'LIVE · ':endedAt?'ДУУССАН · ':''}BO2<span class="chev" aria-hidden="true"></span></span>
+   <div class="roster"><div>${startedAt?resultPanel(match):''}<div class="roster-in">${rosterHtml(teamByNo(home))}${rosterHtml(teamByNo(away))}</div></div></div>
    <div class="match-tools"><span class="muted">${caster?`Кастер · ${esc(caster)}`:'Кастер зарлаагүй'}</span><div class="match-actions">${admin}${start}${watch}</div></div>
   </div>`;
   if(!rounds.has(round))rounds.set(round,[]);
@@ -573,6 +700,7 @@ let activeLiveId=null;
 const leaguePanels={
  teams:['draft'],
  schedule:['schedCard'],
+ standings:['standingsCard'],
  rules:['formatCard','rulesCard'],
  prizes:['leagueCard'],
  log:['logCard'] // admin only
@@ -632,7 +760,8 @@ function renderLive(){
  const badge=$('#liveRoom .live-badge');
  badge.textContent=match.endedAt?'ДУУССАН':'LIVE';
  badge.classList.toggle('ended',Boolean(match.endedAt));
- $('#liveTeams').innerHTML=`${team(match.home)}<div class="muted">VS<br>BO2</div>${team(match.away)}`;
+ const lr=finalResult(match);
+ $('#liveTeams').innerHTML=`${team(match.home)}<div class="muted">${lr?`<span class="disp" style="font-size:clamp(28px,6vw,48px);color:var(--text)">${lr.home} : ${lr.away}</span>`:'VS'}<br>BO2</div>${team(match.away)}`;
  $('#liveCaster').textContent=match.caster?`Кастер · ${match.caster}`:'Кастер зарлаагүй';
  const link=$('#liveYoutube');
  const videoId=match.videoId||'';
@@ -687,6 +816,33 @@ function renderLogoPreview(){
  $('#teamLogoPreview').innerHTML=teamLogo(t,{fallback:true,cls:'big'});
  $('#teamLogoRemove').classList.toggle('hidden',!t.logo);
 }
+const canvasBlob=(canvas,type,q)=>new Promise(r=>canvas.toBlob(r,type,q));
+// Result screenshots: longest side 1600px, WEBP (JPEG where WEBP encoding is missing), under 1MB.
+async function shotBytes(file){
+ const img=await createImageBitmap(file);
+ const scale=Math.min(1,1600/Math.max(img.width,img.height));
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+ canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+ img.close();
+ for(const q of [.85,.72,.6]){
+  let blob=await canvasBlob(canvas,'image/webp',q);
+  if(!blob||blob.type!=='image/webp')blob=await canvasBlob(canvas,'image/jpeg',q);
+  if(blob&&blob.size<=1000*1024)return blob.arrayBuffer();
+ }
+ throw new Error('too large');
+}
+let shotTarget=null;
+$('#shotInput').addEventListener('change',async e=>{
+ const file=e.target.files[0];e.target.value='';
+ const target=shotTarget;shotTarget=null;
+ if(!file||!target)return;
+ let image;
+ try{image=await shotBytes(file)}catch{toast('Зургийг уншиж чадсангүй',true);return}
+ toast(`${target.game}-р тоглолтын зургийг оруулж байна…`);
+ const r=await act('setMatchShot',{...target,image});
+ if(r?.ok)toast('Зураг хадгалагдлаа');
+});
 // Square-crop and shrink to 256px in the browser so uploads stay small.
 async function logoBytes(file){
  const img=await createImageBitmap(file);
@@ -725,6 +881,7 @@ teamNameForm.addEventListener('submit',async e=>{
 const MATCH_CONFIRM={
  endMatch:'Тоглолтыг дууссан гэж тэмдэглэх үү?',
  cancelMatchStart:'Эхлүүлснийг буцааж, тоглолтыг эхлээгүй төлөвт оруулах уу?',
+ clearMatchResult:'Энэ тоглолтын үр дүнг арилгах уу? Онооны хүснэгтээс хасагдана.',
 };
 $('#sched').addEventListener('keydown',e=>{
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.mrow[data-id]')){e.preventDefault();toggleMatch(e.target)}
@@ -739,6 +896,22 @@ $('#sched').addEventListener('click',async e=>{
   casterForm.elements.caster.value=match.caster||'';
   casterForm.elements.youtubeUrl.value=match.videoId?watchUrl(match.videoId):'';
   casterDialog.showModal();
+  return;
+ }
+ const pick=e.target.closest('[data-result]');
+ if(pick){
+  const m=matchById(pick.dataset.id),home=Number(pick.dataset.result);
+  if(m.result?.home===home)return;
+  if(!confirm(`Үр дүнг "${pick.textContent.trim()}" гэж оруулах уу?`))return;
+  pick.disabled=true;await act('setMatchResult',{id:m.id,home});pick.disabled=false;
+  return;
+ }
+ const up=e.target.closest('[data-shot-upload]');
+ if(up){shotTarget={id:up.dataset.id,game:Number(up.dataset.shotUpload)};$('#shotInput').click();return}
+ const rm=e.target.closest('[data-shot-remove]');
+ if(rm){
+  if(!confirm(`${rm.dataset.shotRemove}-р тоглолтын зургийг устгах уу?`))return;
+  rm.disabled=true;await act('removeMatchShot',{id:rm.dataset.id,game:Number(rm.dataset.shotRemove)});
   return;
  }
  const button=e.target.closest('[data-match-action]');

@@ -46,6 +46,7 @@ function rankDraftTiers(players) {
 let stateCollection; // { _id: 'main', state, rev, updatedAt }
 let logoCollection; // team images: { _id: teamNo, data: Binary, contentType, updatedAt }
 let nameLogCollection; // append-only: { at, teamNo, from, to, by, role }
+let shotCollection; // match result screenshots: { _id: '<matchId>:<game>', data: Binary, contentType, updatedAt }
 async function connectDb() {
   const client = new MongoClient(MONGODB_URI);
   await client.connect();
@@ -53,6 +54,7 @@ async function connectDb() {
   stateCollection = db.collection('state');
   logoCollection = db.collection('teamLogos');
   nameLogCollection = db.collection('teamNameLog');
+  shotCollection = db.collection('matchShots');
   await nameLogCollection.createIndex({ at: -1 });
 }
 
@@ -129,6 +131,29 @@ function editableTeam(a, no) {
   return team;
 }
 
+// Captains may report only their own team's matches, and only once the match has started.
+function reportableMatch(a, id) {
+  const match = getMatch(id);
+  if (a.role !== 'admin') {
+    if (![match.home, match.away].includes(a.team)) throw new Error('Зөвхөн өөрийн багийн тоглолтод оруулна');
+    if (!match.startedAt) throw new Error('Тоглолт эхлээгүй байна');
+  }
+  return match;
+}
+const GAMES = [1, 2]; // BO2: one screenshot per game
+function gameNo(value) {
+  const game = Number(value);
+  if (!GAMES.includes(game)) throw new Error('Тоглолтын дугаар буруу');
+  return game;
+}
+function checkImage(buf, maxBytes) {
+  if (!Buffer.isBuffer(buf)) throw new Error('Зураг сонгоно уу');
+  if (buf.length > maxBytes) throw new Error(`Зураг ${Math.round(maxBytes / 1024)}KB-аас ихгүй байх ёстой`);
+  const contentType = imageType(buf);
+  if (!contentType) throw new Error('PNG, JPG эсвэл WEBP зураг оруулна уу');
+  return contentType;
+}
+const MAX_SHOT_BYTES = 1024 * 1024;
 const MAX_LOGO_BYTES = 512 * 1024;
 function imageType(buf) { // raster only (no SVG), checked by magic bytes
   if (buf.length > 8 && buf.readUInt32BE(0) === 0x89504e47) return 'image/png';
@@ -222,7 +247,40 @@ const actions = {
     updateMatch(getMatch(data.id).id, { endedAt: undefined });
   },
   cancelMatchStart(a, data) { // undo an accidental start: back to not started
-    updateMatch(getMatch(data.id).id, { startedAt: undefined, endedAt: undefined });
+    const match = getMatch(data.id);
+    if (match.result) throw new Error('Эхлээд үр дүнг арилгана уу');
+    updateMatch(match.id, { startedAt: undefined, endedAt: undefined });
+  },
+  // BO2 result as the home team's game wins (2 = 2:0, 1 = 1:1, 0 = 0:2). Reporting ends the match.
+  setMatchResult(a, data) {
+    const match = reportableMatch(a, data.id);
+    const home = Number(data.home);
+    if (![0, 1, 2].includes(home)) throw new Error('Үр дүн буруу');
+    const now = Date.now();
+    updateMatch(match.id, {
+      result: { home, away: 2 - home, by: a.username, at: now },
+      startedAt: match.startedAt ?? now,
+      endedAt: match.endedAt ?? now,
+    });
+  },
+  clearMatchResult(a, data) { // admin only
+    updateMatch(getMatch(data.id).id, { result: undefined });
+  },
+  async setMatchShot(a, data) {
+    const match = reportableMatch(a, data.id);
+    const game = gameNo(data.game);
+    const contentType = checkImage(data.image, MAX_SHOT_BYTES);
+    const updatedAt = new Date();
+    await shotCollection.replaceOne({ _id: `${match.id}:${game}` }, { data: data.image, contentType, updatedAt }, { upsert: true });
+    updateMatch(match.id, { shots: { ...match.shots, [game]: updatedAt.getTime() } });
+  },
+  async removeMatchShot(a, data) {
+    const match = reportableMatch(a, data.id);
+    const game = gameNo(data.game);
+    await shotCollection.deleteOne({ _id: `${match.id}:${game}` });
+    const shots = { ...match.shots };
+    delete shots[game];
+    updateMatch(match.id, { shots: Object.keys(shots).length ? shots : undefined });
   },
   setTeamName(a, data) { // empty resets to "Баг N"
     const team = editableTeam(a, data.no);
@@ -237,10 +295,7 @@ const actions = {
   },
   async setTeamLogo(a, data) {
     const team = editableTeam(a, data.no);
-    if (!Buffer.isBuffer(data.image)) throw new Error('Зураг сонгоно уу');
-    if (data.image.length > MAX_LOGO_BYTES) throw new Error('Зураг 512KB-аас ихгүй байх ёстой');
-    const contentType = imageType(data.image);
-    if (!contentType) throw new Error('PNG, JPG эсвэл WEBP зураг оруулна уу');
+    const contentType = checkImage(data.image, MAX_LOGO_BYTES);
     const updatedAt = new Date();
     await logoCollection.replaceOne({ _id: team.no }, { data: data.image, contentType, updatedAt }, { upsert: true });
     team.logo = updatedAt.getTime(); // version for the image URL (cache busting)
@@ -338,30 +393,42 @@ const actions = {
   },
 };
 // Captains: only their own team's name and image. Everything else is admin-only.
-const CAPTAIN_ALLOWED = new Set(['setTeamName', 'setTeamLogo', 'removeTeamLogo']);
+const CAPTAIN_ALLOWED = new Set([
+  'setTeamName', 'setTeamLogo', 'removeTeamLogo', // own team
+  'setMatchResult', 'setMatchShot', 'removeMatchShot', // own team's started matches
+]);
 
 // ---------- server ----------
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_, res) => res.send('ok'));
+function sendImage(res, doc) {
+  if (!doc) return res.sendStatus(404);
+  res.set({
+    'Content-Type': doc.contentType,
+    'Cache-Control': 'public, max-age=31536000, immutable', // URL carries ?v=<version>
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'",
+  });
+  res.send(Buffer.from(doc.data.buffer));
+}
 app.get('/team-logo/:no', async (req, res, next) => {
   try {
     const no = Number(req.params.no);
     if (!state?.teams.some((team) => team.no === no)) return res.sendStatus(404);
-    const doc = await logoCollection.findOne({ _id: no });
-    if (!doc) return res.sendStatus(404);
-    res.set({
-      'Content-Type': doc.contentType,
-      'Cache-Control': 'public, max-age=31536000, immutable', // URL carries ?v=<version>
-      'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'none'",
-    });
-    res.send(Buffer.from(doc.data.buffer));
+    sendImage(res, await logoCollection.findOne({ _id: no }));
+  } catch (error) { next(error); }
+});
+app.get('/match-shot/:id/:game', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!GAMES.includes(Number(req.params.game)) || !state || !leagueMatches().some((m) => m.id === id)) return res.sendStatus(404);
+    sendImage(res, await shotCollection.findOne({ _id: `${id}:${Number(req.params.game)}` }));
   } catch (error) { next(error); }
 });
 const server = http.createServer(app);
-// 600KB covers the 512KB team image plus overhead (socket.io default is 1MB).
-const io = new Server(server, { cors: { origin: false }, maxHttpBufferSize: 600 * 1024 });
+// Covers the 1MB result screenshot plus overhead.
+const io = new Server(server, { cors: { origin: false }, maxHttpBufferSize: 1200 * 1024 });
 
 // ---------- abuse limits ----------
 // Per-IP limits are generous because an office shares one public IP.
